@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="355" viewBox="0 0 720 355" role="img" aria-label="Round 6 Shared-Budget Hybrid Comparison on Qwen3.5-9B">
+  <title>Round 6 Shared-Budget Hybrid Comparison on Qwen3.5-9B</title>
+  <rect x="0.5" y="0.5" width="719" height="354" rx="10" fill="#ffffff" stroke="#e5e7eb"/>
+  <g font-family="'Hanken Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif">
+<text x="20" y="28" font-size="14.5" font-weight="700" fill="#111827">Round 6 (Shared Budget K=4, Qwen3.5-9B): Hybrid Loses on Both Cost &amp; Solves</text>
+<text x="20" y="45" font-size="11.2" fill="#6b7280">6 discriminative benign Handoff Debt tasks × 2 tracks (n=12 paired rollouts/arm; single model, weak binary power)</text>
+<line x1="20" y1="56" x2="700" y2="56" stroke="#e5e7eb"/>
+<rect x="20" y="66" width="680" height="252" rx="8" fill="#f8fafc" stroke="#e5e7eb"/>
+<text x="34" y="86" font-size="11.2" font-weight="700" fill="#111827">Pooled Official Solve Rate (T1, T2) · Target-File Edits · End-to-End A+B Tokens · Calls (Q/R)</text>
+<text x="198" y="112" text-anchor="end" font-size="10.8" font-weight="600" fill="#111827">Always-Ask (Peer A)</text>
+<rect x="206" y="102" width="194" height="15" rx="3.5" fill="#e2e8f0"/>
+<rect x="206" y="102" width="161.7" height="15" rx="3.5" fill="#059669" opacity="0.92"/>
+<text x="410" y="112" font-size="10.8" font-weight="700" fill="#111827">6/12 (3/6, 3/6)</text>
+<text x="506" y="112" font-size="10.2" fill="#4b5563">tgt 10/12 · 256k · q=1.4/r=0.0</text>
+<text x="198" y="144" text-anchor="end" font-size="10.8" font-weight="600" fill="#111827">Always-Search (Raw)</text>
+<rect x="206" y="134" width="194" height="15" rx="3.5" fill="#e2e8f0"/>
+<rect x="206" y="134" width="161.7" height="15" rx="3.5" fill="#1a73e8" opacity="0.92"/>
+<text x="410" y="144" font-size="10.8" font-weight="700" fill="#111827">6/12 (3/6, 3/6)</text>
+<text x="506" y="144" font-size="10.2" fill="#4b5563">tgt 8/12 · 301k · q=0.0/r=3.4</text>
+<text x="198" y="176" text-anchor="end" font-size="10.8" font-weight="600" fill="#111827">Short + Ask/Search (Abl.)</text>
+<rect x="206" y="166" width="194" height="15" rx="3.5" fill="#e2e8f0"/>
+<rect x="206" y="166" width="107.8" height="15" rx="3.5" fill="#4f46e5" opacity="0.92"/>
+<text x="410" y="176" font-size="10.8" font-weight="700" fill="#111827">4/12 (3/6, 1/6)</text>
+<text x="506" y="176" font-size="10.2" fill="#4b5563">tgt 7/12 · 320k · q=0.0/r=2.8</text>
+<text x="198" y="208" text-anchor="end" font-size="10.8" font-weight="600" fill="#111827">Short + Ref/Hybrid (v1)</text>
+<rect x="206" y="198" width="194" height="15" rx="3.5" fill="#e2e8f0"/>
+<rect x="206" y="198" width="80.8" height="15" rx="3.5" fill="#d97706" opacity="0.92"/>
+<text x="410" y="208" font-size="10.8" font-weight="700" fill="#111827">3/12 (2/6, 1/6)</text>
+<text x="506" y="208" font-size="10.2" fill="#4b5563">tgt 6/12 · 321k · q=0.0/r=3.5</text>
+<text x="198" y="240" text-anchor="end" font-size="10.8" font-weight="600" fill="#111827">Repo Only (Baseline)</text>
+<rect x="206" y="230" width="194" height="15" rx="3.5" fill="#e2e8f0"/>
+<rect x="206" y="230" width="53.9" height="15" rx="3.5" fill="#64748b" opacity="0.92"/>
+<text x="410" y="240" font-size="10.8" font-weight="700" fill="#111827">2/12 (1/6, 1/6)</text>
+<text x="506" y="240" font-size="10.2" fill="#4b5563">tgt 6/12 · 221k · q=0.0/r=0.0</text>
+<line x1="34" y1="264" x2="686" y2="264" stroke="#cbd5e1" stroke-dasharray="4 3"/>
+<text x="198" y="290" text-anchor="end" font-size="10.6" font-style="italic" fill="#6b7280">Observed Evidence UB [Diag]</text>
+<rect x="206" y="280" width="194" height="15" rx="3.5" fill="#e2e8f0"/>
+<rect x="206" y="280" width="53.9" height="15" rx="3.5" fill="#dc2626" opacity="0.55"/>
+<text x="410" y="290" font-size="10.6" font-weight="600" fill="#6b7280">2/12 (1/6, 1/6)</text>
+<text x="506" y="290" font-size="10.2" fill="#6b7280">tgt 7/12 · 274k · not ranked</text>
+<text x="20" y="344" font-size="9.8" fill="#6b7280">Wilcoxon paired A+B cost: Ask vs. Hybrid v1 p=0.0010; vs. Ask/Search Abl. p=0.0010; vs. Search p=0.0161. Hybrid Q&amp;A calls: 0/24.</text>
+  </g>
+</svg>

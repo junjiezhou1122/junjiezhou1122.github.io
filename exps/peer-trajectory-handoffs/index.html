@@ -1,0 +1,393 @@
+
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>
+      Experiments: Six Rounds of Multi-Agent Handoff and Peer-Trace Retrieval (R1–R6) | Junjie Zhou
+    </title>
+    <meta name="description" content="Complete round-by-round experimental record covering 7,158 rollouts across self-constructed stateful tool benchmarks (R1–R4) and external Handoff Debt / SWE-bench Verified relays (R5–R6), including sample counts, token accounting, paired tests, failure cases, and reproduction notes.">
+    <meta name="author" content="Junjie Zhou">
+    <meta name="keywords" content="Junjie Zhou, Auto Research, AI for Medicine, AI4Med, long-running agents, Humanive, human-centered AI">
+    <link rel="canonical" href="https://junjiezhou1122.github.io/exps/peer-trajectory-handoffs/">
+    
+    <link type="application/atom+xml" rel="alternate" href="https://junjiezhou1122.github.io/feed.xml" title="Junjie Zhou" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+    <link rel="preload" href="/assets/fonts/HankenGrotesk-Variable.ttf" as="font" type="font/ttf" crossorigin>
+    <link rel="stylesheet" href="/assets/css/site.css?v=20261208223758">
+    <script src="/assets/js/site.js?v=20261208223758" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="shell">
+        <a class="site-brand" href="/">Junjie Zhou</a>
+        <button class="menu-toggle" type="button" aria-label="Toggle navigation" aria-controls="site-nav" aria-expanded="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+            <path d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
+        <nav id="site-nav" class="site-nav" aria-label="Toggle navigation">
+          <a
+            href="/"
+            
+          >About</a>
+          <a
+            href="/blog/"
+            
+              aria-current="page"
+            
+          >Blog</a>
+          
+        </nav>
+      </div>
+    </header>
+    <main id="main">
+
+<div class="post">
+  <header class="post-header">
+    <h1 class="post-title">Experiments: Six Rounds of Multi-Agent Handoff and Peer-Trace Retrieval (R1–R6)</h1>
+    <p class="post-meta">
+      <time datetime="2026-12-08T11:00:00+08:00">Dec 08, 2026</time> ·
+      <a href="/blog/2026/">2026</a>
+    </p>
+    <p class="post-tags">
+      <a href="/blog/category/experiments/">experiments</a><a href="/blog/tag/multi-agent/">multi-agent</a><a href="/blog/tag/handoffs/">handoffs</a><a href="/blog/tag/trajectories/">trajectories</a><a href="/blog/tag/swe-bench/">swe-bench</a>
+    </p>
+  </header>
+  <article class="post-content"><p>This page is the full experimental log accompanying <strong><a href="/blog/2026/when-should-agents-search-teammates-traces/">When Should Agents Search Their Teammates’ Traces? Evidence Access in Multi-Agent Handoffs</a></strong>. It documents every round’s design, arms, sample structure (independent tasks vs. rollouts, pilot vs. scale-up, self-constructed vs. external original vs. external controlled variant), models, token definitions, paired statistics, concrete failure cases, and limitations.</p>
+
+<hr />
+
+<h2 id="1-master-inventory-across-rounds-16">1. Master Inventory Across Rounds 1–6</h2>
+
+<p>Across all six rounds, we ran <strong>7,158 receiver rollouts</strong> (<strong>6,818</strong> on self-constructed stateful benchmarks in Rounds 1–4; <strong>340</strong> on real repository-execution tasks from external <a href="https://github.com/anjilab/agent-handoff-debt">Handoff Debt</a> / <a href="https://huggingface.co/datasets/SWE-bench/SWE-bench_Verified">SWE-bench Verified</a> in Rounds 5–6).</p>
+
+<div class="language-text highlighter-rouge"><div class="highlight"><pre class="highlight"><code>Round | Benchmark Source &amp; Type                    | Tasks (Indep.) | Rollouts | Models Evaluated
+------+--------------------------------------------+----------------+----------+----------------------------------------
+R1    | Self-constructed frozen handoffs           | 84 (48+36)     | 2,004    | Qwen3.5-4B, Qwen3.5-9B, hetero 4B-&gt;9B
+      | (CodeCollabBench + WorkBenchCollab)        |                | (+168 T) |
+R2    | Self-constructed active 2-wave collab      | 95 (40+30+25)  | 1,670    | Qwen3.5-4B, Qwen3.5-9B, Qwen2.5-7B
+      | (LiveCodeCollab + LiveWorkBenchCollab)     |                | (+205 S) |
+R3    | Self-constructed fixed-(T_A, G_B) causal   | 84 (48 R1+36)  | 1,548    | Qwen3.5-4B, Qwen3.5-9B, Qwen2.5-7B,
+      | (R1 replays + GoalVisBench + 6-&gt;24 sweep)  |                | (+216 B) | hetero 4B-&gt;9B
+R4    | Self-constructed navigable references      | 72 (48+24 new) | 1,596    | Qwen3.5-4B, Qwen3.5-9B, Qwen2.5-7B,
+      | (R3/R1 suites + NavFailBench)              |                | (+204 B) | hetero 4B-&gt;9B
+R5    | External Handoff Debt / SWE-bench Verified | 12 verified    | 264      | Qwen3.5-35B-A3B, Qwen3.5-9B
+      | Pilot (6) -&gt; Scale-Up (12); T1 Orig (144)  | across 5 repos | (+48 B)  | (strictly separated T1 vs T2)
+      | strictly separate from T2 Controlled (120) |                |          |
+R6    | External Handoff Debt / SWE-bench Verified | 8 diag probe;  | 76       | Qwen3.5-9B (single model)
+      | Phase 1 Diag (16) + Phase 2 Paired (60)    | 6 paired x 2T  | (+14 B)  | (strict shared K=4 peer-call budget)
+------+--------------------------------------------+----------------+----------+----------------------------------------
+TOTAL | 4 self-constructed + 2 external rounds     | —              | 7,158    | 4 open-weight models across 2 families
+</code></pre></div></div>
+
+<h3 id="exact-token-accounting-definitions-by-round">Exact Token-Accounting Definitions by Round</h3>
+
+<p>Token counts are <strong>never</strong> compared blindly across rounds with different protocols; each round uses an explicit accounting rule:</p>
+
+<ul>
+  <li><strong>Round 1:</strong> Receiver tokens plus Peer A handoff or Q&amp;A tokens (the frozen Phase-1 Peer A trace is shared identically across all arms for each task).</li>
+  <li><strong>Round 2:</strong> Combined Wave-1 + Wave-2 end-to-end tokens across both agents, including all active push and bidirectional Q&amp;A calls.</li>
+  <li><strong>Rounds 3–4:</strong> <code class="language-plaintext highlighter-rouge">mean_total_tokens = mean_recv_tokens + mean_handoff_tokens</code>. Peer A’s goal-aware handoff, self-search, or LLM-citation handoff generation tokens are charged explicitly; deterministic zero-LLM manifests incur <code class="language-plaintext highlighter-rouge">0</code> Peer A LLM tokens.</li>
+  <li><strong>Rounds 5–6:</strong> <code class="language-plaintext highlighter-rouge">total_tokens_incl_peer = recv_total_tokens + peer_handoff_tokens + peer_qa_tokens</code> (full A+B accounting). Published <code class="language-plaintext highlighter-rouge">upstream_structured_notes</code> in Round 5 Track 1 come precomputed from <code class="language-plaintext highlighter-rouge">kc-academy/handoff-debt</code> and are therefore reported as <code class="language-plaintext highlighter-rouge">0</code> local peer tokens (annotated as precomputed).</li>
+</ul>
+
+<hr />
+
+<h2 id="2-round-1-frozen-handoffs-self-constructed">2. Round 1: Frozen Handoffs (Self-Constructed)</h2>
+
+<p><strong>Benchmarks:</strong> <code class="language-plaintext highlighter-rouge">CodeCollabBench</code> (48 benign multi-module Python tasks across 5 regimes: <code class="language-plaintext highlighter-rouge">anticipated_handoff</code>, <code class="language-plaintext highlighter-rouge">shared_budgeted</code>, <code class="language-plaintext highlighter-rouge">unanticipated_incidental</code>, <code class="language-plaintext highlighter-rouge">epistemic_error_audit</code>, <code class="language-plaintext highlighter-rouge">long_noisy</code>) and <code class="language-plaintext highlighter-rouge">WorkBenchCollab</code> (36 tasks across 3 regimes built directly on MIT-licensed <a href="https://github.com/olly-styles/WorkBench">WorkBench</a>: <code class="language-plaintext highlighter-rouge">wb_aligned</code>, <code class="language-plaintext highlighter-rouge">wb_unanticipated</code>, <code class="language-plaintext highlighter-rouge">wb_noisy_audit</code>).</p>
+
+<p><strong>Arms:</strong> <code class="language-plaintext highlighter-rouge">no_peer</code>, <code class="language-plaintext highlighter-rouge">comm_handoff_free</code>, <code class="language-plaintext highlighter-rouge">comm_handoff_structured</code>, <code class="language-plaintext highlighter-rouge">comm_interactive_qa</code> (frozen Peer A holding full trace), <code class="language-plaintext highlighter-rouge">traj_search_only</code>, <code class="language-plaintext highlighter-rouge">traj_search_structured</code>, <code class="language-plaintext highlighter-rouge">comm_plus_traj_search</code>, <code class="language-plaintext highlighter-rouge">comm_plus_traj_verify</code>, <code class="language-plaintext highlighter-rouge">traj_full_dump</code>.</p>
+
+<p><strong>Key Paired Results (<code class="language-plaintext highlighter-rouge">4B + 9B</code>, exact McNemar):</strong></p>
+
+<ul>
+  <li><strong>Unanticipated dense fields (<code class="language-plaintext highlighter-rouge">WorkBenchCollab</code>, <code class="language-plaintext highlighter-rouge">n=72</code>):</strong> <code class="language-plaintext highlighter-rouge">traj_search_only</code> (<code class="language-plaintext highlighter-rouge">79.2%</code> strict) beat <code class="language-plaintext highlighter-rouge">comm_handoff_structured</code> (<code class="language-plaintext highlighter-rouge">48.6%</code>) by <strong>+30.6 pp</strong> (p = 3 × 10⁻⁶; content +45.8 pp, p &lt; 10⁻⁸) and used <strong>34%–39% fewer tokens</strong> than <code class="language-plaintext highlighter-rouge">comm_interactive_qa</code>. Verified hybrid (<code class="language-plaintext highlighter-rouge">comm_plus_traj_verify</code>) beat <code class="language-plaintext highlighter-rouge">comm_interactive_qa</code> by <strong>+12.5 pp</strong> strict (p = 0.049).</li>
+  <li><strong>Epistemic error audit (<code class="language-plaintext highlighter-rouge">CodeCollabBench</code>):</strong> On <code class="language-plaintext highlighter-rouge">9B</code>, <code class="language-plaintext highlighter-rouge">traj_search_only</code> (<code class="language-plaintext highlighter-rouge">75.0%</code>) beat <code class="language-plaintext highlighter-rouge">comm_handoff_structured</code> (<code class="language-plaintext highlighter-rouge">66.7%</code>), <code class="language-plaintext highlighter-rouge">comm_interactive_qa</code> (<code class="language-plaintext highlighter-rouge">58.3%</code>), and unverified <code class="language-plaintext highlighter-rouge">comm_plus_traj_search</code> (<code class="language-plaintext highlighter-rouge">58.3%</code>). On <code class="language-plaintext highlighter-rouge">4B</code>, <code class="language-plaintext highlighter-rouge">comm_plus_traj_search</code> dropped to <code class="language-plaintext highlighter-rouge">33.3%</code>—below solo <code class="language-plaintext highlighter-rouge">no_peer</code> (<code class="language-plaintext highlighter-rouge">41.7%</code>).</li>
+  <li><strong>Short aligned handoffs:</strong> Direct trajectory search was <strong>null</strong> on accuracy while costing <strong>1.5x–2.5x</strong> more tokens than structured handoffs.</li>
+</ul>
+
+<p><strong>Representative Failure Cases:</strong></p>
+
+<ul>
+  <li><em>Frozen Q&amp;A confabulation (<code class="language-plaintext highlighter-rouge">wb_2c_noisy_audit_3</code>):</em> Peer A replied <code class="language-plaintext highlighter-rouge">customer_phone=NaN</code> even though the exact number appeared verbatim in Peer A’s tool log; Receiver B accepted the answer without checking.</li>
+  <li><em>Unverified hybrid anchoring:</em> Across <code class="language-plaintext highlighter-rouge">32%–46%</code> of <code class="language-plaintext highlighter-rouge">comm_plus_traj_search</code> rollouts, Receiver B trusted Peer A’s written red herring, made <code class="language-plaintext highlighter-rouge">0</code> trajectory calls, and edited the wrong file.</li>
+</ul>
+
+<hr />
+
+<h2 id="3-round-2-active-evolving-two-wave-collaboration-self-constructed">3. Round 2: Active Evolving Two-Wave Collaboration (Self-Constructed)</h2>
+
+<p><strong>Question:</strong> Does Round 1 survive when both agents run concurrently across Wave 1 -&gt; Wave 2 and state changes mid-flight?</p>
+
+<p><strong>Benchmarks:</strong> <code class="language-plaintext highlighter-rouge">LiveCodeCollab</code> (40 tasks across 4 regimes including <code class="language-plaintext highlighter-rouge">code_dual_evolution</code> and <code class="language-plaintext highlighter-rouge">code_coupled_active_edit</code>) and <code class="language-plaintext highlighter-rouge">LiveWorkBenchCollab</code> (30 standard tasks + 25 long/buried <code class="language-plaintext highlighter-rouge">27k–40k</code>-char stress tasks on WorkBench).</p>
+
+<p><strong>Models:</strong> <code class="language-plaintext highlighter-rouge">Qwen3.5-4B</code>, <code class="language-plaintext highlighter-rouge">Qwen3.5-9B</code>, <code class="language-plaintext highlighter-rouge">Qwen2.5-7B-Instruct</code> (<strong>1,670 rollouts</strong> + 205 two-wave streams).</p>
+
+<div class="language-text highlighter-rouge"><div class="highlight"><pre class="highlight"><code>Regime / Slice                       | Live Bidir Comm   | Live Traj Search  | Live Traj Dump    | Exact McNemar (Bidir vs Search)
+-------------------------------------+-------------------+-------------------+-------------------+--------------------------------
+LiveCodeCollab (3 models, n=110)     | 73.6% (39.2k tok) | 55.5% (50.0k tok) | 80.9% (34.9k tok) | +18.18 pp, p = 0.00053
+  - code_dual_evolution (n=30)       | 50.0% (stale 0%)  | 13.3% (stale 50%) | —                 | +36.67 pp, p = 0.00739
+LiveWorkBench (Q3.5 4B+9B, n=60)     | 86.7%             | 90.0% (delta 93%) | 96.7% (26.8k tok) | -3.33 pp,  p = 0.791 (tie)
+Long/Buried WB 27k-40k chars (n=25)  | 64.0% (102.6k)    | 92.0% (74.2k)     | —                 | -28.00 pp, p = 0.0391 (search wins)
+</code></pre></div></div>
+
+<p><strong>Failure Case:</strong> On <code class="language-plaintext highlighter-rouge">code_dual_evolution</code>, naive BM25 search mixed Wave-1 and Wave-2 edits without recency weighting, causing Receiver B to commit stale Wave-1 values in <strong>50.0%</strong> of rollouts (<code class="language-plaintext highlighter-rouge">13.3%</code> pass). Conversely, on <code class="language-plaintext highlighter-rouge">27k–40k</code>-char WorkBench streams, repeated bidirectional clarifications re-prefilled Peer A’s growing multi-wave context (<code class="language-plaintext highlighter-rouge">102.6k</code> tokens, <code class="language-plaintext highlighter-rouge">36%</code> side-effect errors).</p>
+
+<hr />
+
+<h2 id="4-round-3-goal-visibility-counterfactual-self-constructed">4. Round 3: Goal Visibility Counterfactual (Self-Constructed)</h2>
+
+<p><strong>Question:</strong> If Peer A sees Receiver B’s <strong>verbatim goal G<sub>B</sub></strong> before writing its handoff (with zero extra environment calls and zero hidden answers), does the retrieval advantage disappear?</p>
+
+<p><strong>Setup:</strong> Strictly fixed (task, T<sub>A</sub>, G<sub>B</sub>) bundles across 48 exact Round 1 trace replays + 36 new <code class="language-plaintext highlighter-rouge">GoalVisBench</code> tasks + a parametric 6 -&gt; 24 subsystem compression-budget sweep (<strong>1,548 rollouts</strong>, 216 bundles; <code class="language-plaintext highlighter-rouge">Qwen3.5-4B</code>, <code class="language-plaintext highlighter-rouge">Qwen3.5-9B</code>, <code class="language-plaintext highlighter-rouge">Qwen2.5-7B-Instruct</code>, and hetero <code class="language-plaintext highlighter-rouge">4B -&gt; 9B</code>).</p>
+
+<p><img src="/assets/img/peer-trajectory/fig1_r1_r4_reversals.svg" alt="Rounds 1 to 4 self-constructed benchmark reversals" /></p>
+
+<div class="language-text highlighter-rouge"><div class="highlight"><pre class="highlight"><code>Regime / Counterfactual (Fixed T_A)       | H_blind | H_aware | Self-Search | Traj Search | Key Statistical Test
+------------------------------------------+---------+---------+-------------+-------------+-------------------------------
+Named long trace (wb_long, Q3.5 n=24)     |  0.0%   | 83.3%   | 100% (9B)   |  75.0%      | H_aware vs blind +83.3pp p=2e-6
+                                          |         | (20.7k) |             |  (78.8k)    | (refuted our pre-reg hypothesis)
+Receiver-private key (wb_priv, Q3.5 n=24) | 25.0%   | 25.0%   |  0.0% (9B)  | 100.0%      | Search vs aware +75.0pp p=8e-6
+Receiver-private key (all 3 mod, n=36)    | 19.4%   | 16.7%   |  0.0%       |  75.0%      | Search vs aware +58.3pp p=1e-6
+24-subsystem cap cliff (9B, n=12)         | 75.0%   |  8.3%   | —           | 100.0%      | Search vs aware +91.7pp p=9.8e-4
+Hetero 4B-&gt;9B named long (n=12)           |  0.0%   | 75.0%   | —           |  91.7%      | Weak sender flips ranking
+Epistemic error audit (Q3.5, n=24)        | 62.5%   | 62.5%   | —           |  50.0%      | Goal visibility = 0.0 pp (p=1.0)
+</code></pre></div></div>
+
+<p><strong>Failure Cases:</strong></p>
+
+<ul>
+  <li><em>Compression-budget cutoff:</em> Scaling <code class="language-plaintext highlighter-rouge">code_receiver_private_context</code> from 6 to 24 subsystems caused <code class="language-plaintext highlighter-rouge">12/12</code> <code class="language-plaintext highlighter-rouge">H_aware</code> handoffs to hit the 1,024-token output cap mid-enumeration, dropping clue coverage from <code class="language-plaintext highlighter-rouge">88.9% (H_blind)</code> to <code class="language-plaintext highlighter-rouge">27.8% (H_aware)</code>.</li>
+  <li><em>Role-boundary confabulation (<code class="language-plaintext highlighter-rouge">Qwen2.5-7B-Instruct</code>):</em> Seeing G<sub>B</sub> mention tools Peer A did not have (Receiver B’s Calendar/ticket file) caused <code class="language-plaintext highlighter-rouge">Qwen2.5-7B</code> Peer A to hallucinate having checked them and prune raw rows (<code class="language-plaintext highlighter-rouge">code_receiver_private_context</code> fell from <code class="language-plaintext highlighter-rouge">50.0%</code> blind to <code class="language-plaintext highlighter-rouge">8.3%</code> aware).</li>
+</ul>
+
+<hr />
+
+<h2 id="5-round-4-navigable-references-and-deterministic-manifests-self-constructed">5. Round 4: Navigable References and Deterministic Manifests (Self-Constructed)</h2>
+
+<p><strong>Question:</strong> Can a concise handoff with <code class="language-plaintext highlighter-rouge">[ref:step_k]</code> pointers retain search accuracy while cutting search cost—without oracle leakage?</p>
+
+<p><strong>Setup:</strong> <strong>1,596 rollouts</strong> + 204 bundles across 6 regimes (<code class="language-plaintext highlighter-rouge">48</code> fixed R3/R1 tasks + <code class="language-plaintext highlighter-rouge">24</code> new <code class="language-plaintext highlighter-rouge">NavFailBench</code> tasks) comparing <code class="language-plaintext highlighter-rouge">comm_handoff_strong</code>, <code class="language-plaintext highlighter-rouge">traj_search_only</code>, <code class="language-plaintext highlighter-rouge">ref_llm_only</code>, <code class="language-plaintext highlighter-rouge">ref_llm_plus_search</code>, <code class="language-plaintext highlighter-rouge">ref_manifest_only</code> (0 Peer A LLM tokens; deterministic <code class="language-plaintext highlighter-rouge">step_id</code>, <code class="language-plaintext highlighter-rouge">tool(args)</code>, top-level dict keys only—zero interior values), <code class="language-plaintext highlighter-rouge">ref_manifest_step</code> (keys stripped), and <code class="language-plaintext highlighter-rouge">ref_manifest_plus_search</code>.</p>
+
+<div class="language-text highlighter-rouge"><div class="highlight"><pre class="highlight"><code>Regime (Symmetric Qwen3.5 4B+9B, n=24)  | Strong H | Search Only | Ref-LLM Only | Manifest Only | Manifest+Search
+----------------------------------------+----------+-------------+--------------+---------------+----------------
+code_private_24sub (24 subsystems)      | 20.8%    | 100% 19.1k  | 100% 18.7k   | 100%  11.9k   | 100%  12.4k
+  (Granularity ablation: no dict keys)  | —        | —           | —            | 100%  17.6k   | (+48%, p&lt;1e-6)
+wb_receiver_private_context             | 25.0%    | 100% 29.3k  | 79.2% 40.9k  | 100%  26.5k   | 100%  27.2k
+wb_long_multi_entity (24k chars)        | 83.3%    | 100% 48.7k  | —            | 100%  35.9k   | (-26.3%, p&lt;1e-6)
+wb_bulk_unpartitioned_private           | —        | 70.8%       | 37.5% (-33pp)| 75.0%         | 75.0%
+code_unindexed_log_private (10 shards)  | —        | 100% 43.2k  | 100% 103.4k! | 100% 114.6k!  | 100%  43.4k
+</code></pre></div></div>
+
+<p><strong>Failure Cases:</strong></p>
+
+<ul>
+  <li><em>Summary-trust lazy skipping (<code class="language-plaintext highlighter-rouge">ref_llm_only</code>):</em> Despite 100% valid pointers and 0 hallucinated IDs, LLM prose around <code class="language-plaintext highlighter-rouge">[ref:step_k]</code> caused <code class="language-plaintext highlighter-rouge">37.5%–58.3%</code> of receivers to skip calling tools on <code class="language-plaintext highlighter-rouge">wb_bulk_unpartitioned_private</code> (<code class="language-plaintext highlighter-rouge">-33.3 pp</code> vs. search, p = 0.0078).</li>
+  <li><em>Unindexed interior-value O(M) cliff (<code class="language-plaintext highlighter-rouge">code_unindexed_log_private</code>):</em> When <code class="language-plaintext highlighter-rouge">CORR-xxxxx</code> lived inside 10 opaque telemetry shards, <code class="language-plaintext highlighter-rouge">ref_manifest_only</code> scanned <code class="language-plaintext highlighter-rouge">7.38</code> shards/task (<code class="language-plaintext highlighter-rouge">15%</code> open precision, <code class="language-plaintext highlighter-rouge">114.6k</code> tokens = <code class="language-plaintext highlighter-rouge">2.66x</code> search cost, p &lt; 10⁻⁶). Adding fallback BM25 (<code class="language-plaintext highlighter-rouge">ref_manifest_plus_search</code>) restored <code class="language-plaintext highlighter-rouge">1.00</code> search + <code class="language-plaintext highlighter-rouge">1.00</code> open at <code class="language-plaintext highlighter-rouge">43.4k</code> tokens.</li>
+  <li><em>Legacy tool-activation floor (<code class="language-plaintext highlighter-rouge">Qwen2.5-7B-Instruct</code>):</em> Bare manifests triggered malformed Hermes tool calls (<code class="language-plaintext highlighter-rouge">0%</code> solve on <code class="language-plaintext highlighter-rouge">code_private_24sub</code>, <code class="language-plaintext highlighter-rouge">gv_wb</code>, and <code class="language-plaintext highlighter-rouge">wb_bulk_unpartitioned_private</code>).</li>
+</ul>
+
+<hr />
+
+<h2 id="6-round-5-external-validation-on-handoff-debt-swe-bench-verified">6. Round 5: External Validation on Handoff Debt (SWE-bench Verified)</h2>
+
+<h3 id="external-provenance-benign-filtering--dual-self-verification">External Provenance, Benign Filtering &amp; Dual Self-Verification</h3>
+
+<ul>
+  <li><strong>Pinned External Sources:</strong> <a href="https://github.com/anjilab/agent-handoff-debt">anjilab/agent-handoff-debt</a> (MIT, Git SHA <code class="language-plaintext highlighter-rouge">7ae51d0b8e9d0d85c4326dc7eab4bcd9de560e78</code>), <a href="https://huggingface.co/datasets/kc-academy/handoff-debt">kc-academy/handoff-debt</a> (HF SHA <code class="language-plaintext highlighter-rouge">79244eedc9d58349da0fcf1a2e05916e0ac5af00</code>), <a href="https://huggingface.co/datasets/SWE-bench/SWE-bench_Verified">SWE-bench/SWE-bench_Verified</a> (MIT, 500 instances).</li>
+  <li><strong>Benign-only exclusion:</strong> Security/CVE/auth/proxy/injection instances (e.g., <code class="language-plaintext highlighter-rouge">psf__requests-6028</code>, <code class="language-plaintext highlighter-rouge">django__django-14140</code>) were excluded prior to evaluation.</li>
+  <li><strong>Exact frozen checkpoints:</strong> Reconstructed deterministically from SWE-bench <code class="language-plaintext highlighter-rouge">base_commit</code> plus exact <code class="language-plaintext highlighter-rouge">event[checkpoint.step]["git"]["diff"]</code>.</li>
+  <li><strong>Dual self-verification gate:</strong> In isolated <code class="language-plaintext highlighter-rouge">uv</code> Python 3.8 / 3.11 virtualenvs (host proxy variables stripped), every included checkpoint had to <strong>FAIL</strong> official tests at checkpoint and <strong>PASS 100%</strong> of <code class="language-plaintext highlighter-rouge">FAIL_TO_PASS</code> + <code class="language-plaintext highlighter-rouge">PASS_TO_PASS</code> under the official gold patch. This gate caught and rejected 3 published checkpoints already resolved at handoff (<code class="language-plaintext highlighter-rouge">sphinx-8120</code>, <code class="language-plaintext highlighter-rouge">sphinx-8265</code>, <code class="language-plaintext highlighter-rouge">sympy-23824</code>) plus 2 test-timeout tasks (<code class="language-plaintext highlighter-rouge">django-13809</code>, <code class="language-plaintext highlighter-rouge">requests-2931</code>).</li>
+  <li><strong>Verified 12-task suite (5 repositories):</strong>
+    <ul>
+      <li><em>Pilot 6:</em> <code class="language-plaintext highlighter-rouge">django__django-11138</code>, <code class="language-plaintext highlighter-rouge">pytest-dev__pytest-5631</code>, <code class="language-plaintext highlighter-rouge">pytest-dev__pytest-5787</code>, <code class="language-plaintext highlighter-rouge">pytest-dev__pytest-10051</code>, <code class="language-plaintext highlighter-rouge">sphinx-doc__sphinx-9673</code>, <code class="language-plaintext highlighter-rouge">sphinx-doc__sphinx-8548</code>.</li>
+      <li><em>Scale-Up +6:</em> <code class="language-plaintext highlighter-rouge">django__django-15503</code>, <code class="language-plaintext highlighter-rouge">sphinx-doc__sphinx-11445</code>, <code class="language-plaintext highlighter-rouge">pytest-dev__pytest-10356</code>, <code class="language-plaintext highlighter-rouge">sympy__sympy-20428</code>, <code class="language-plaintext highlighter-rouge">sympy__sympy-21930</code>, <code class="language-plaintext highlighter-rouge">pylint-dev__pylint-4604</code>.</li>
+    </ul>
+  </li>
+</ul>
+
+<h3 id="strict-track-separation-pilot-6-vs-full-scale-up-12">Strict Track Separation: Pilot (6) vs. Full Scale-Up (12)</h3>
+
+<p>Models: <code class="language-plaintext highlighter-rouge">Qwen/Qwen3.5-35B-A3B</code> and <code class="language-plaintext highlighter-rouge">Qwen/Qwen3.5-9B</code> (<code class="language-plaintext highlighter-rouge">max_steps = 22</code>, <code class="language-plaintext highlighter-rouge">max_tokens = 1024</code>, <code class="language-plaintext highlighter-rouge">44k</code>-char uniform compaction; <strong>264 rollouts total</strong>: <code class="language-plaintext highlighter-rouge">144</code> Track 1 Unmodified Original + <code class="language-plaintext highlighter-rouge">120</code> Track 2 Controlled Multi-Issue Private Ticket).</p>
+
+<p><img src="/assets/img/peer-trajectory/fig2_r5_handoff_debt.svg" alt="Round 5 external Handoff Debt Track 1 versus Track 2 results" /></p>
+
+<div class="language-text highlighter-rouge"><div class="highlight"><pre class="highlight"><code>TRACK 1 — UNMODIFIED EXTERNAL HANDOFF DEBT (Single Ticket: G_B &amp; k_B Public)
+Arm                        | Pilot (n=12)  | 35B-A3B (12) | 9B (12)     | Pooled (n=24) | Avg Tok (Peer)  | Repo Rd
+---------------------------+---------------+--------------+-------------+---------------+-----------------+--------
+live_qa_peer_a             | 4/12 (33.3%)  | 2/12 (16.7%) | 3/12 (25.0%)| 5/24 (20.8%)  | 170.0k (3.5k)   |  7.2
+strong_goal_aware_handoff  | 2/12 (16.7%)  | 1/12 ( 8.3%) | 2/12 (16.7%)| 3/24 (12.5%)  | 161.2k (9.5k)   |  6.8
+repo_only                  | 1/12 ( 8.3%)  | 2/12 (16.7%) | 0/12 ( 0.0%)| 2/24 ( 8.3%)  | 155.1k (0.0k)   |  8.4
+traj_search_only           | 1/12 ( 8.3%)  | 2/12 (16.7%) | 0/12 ( 0.0%)| 2/24 ( 8.3%)  | 231.7k (0.0k)   |  8.7
+ref_manifest_plus_search   | 0/12 ( 0.0%)  | 1/12 ( 8.3%) | 0/12 ( 0.0%)| 1/24 ( 4.2%)  | 215.4k (0.0k)   |  7.2
+upstream_structured_notes  | 0/12 ( 0.0%)  | 0/12 ( 0.0%) | 0/12 ( 0.0%)| 0/24 ( 0.0%)  | 158.1k (precomp)|  9.2
+
+TRACK 2 — CONTROLLED MULTI-ISSUE PRIVATE TICKET (3-Ticket Sprint: G_B Public, k_B Private)
+Arm                        | Pilot (n=12)  | 35B-A3B (12) | 9B (12)     | Pooled (n=24) | Avg Tok (Peer)  | Peer Op/Sr
+---------------------------+---------------+--------------+-------------+---------------+-----------------+-----------
+live_qa_peer_a             | 1/12 ( 8.3%)  | 2/12 (16.7%) | 1/12 ( 8.3%)| 3/24 (12.5%)  | 156.5k (5.4k)   | qa=1.3
+traj_search_only           | 2/12 (16.7%)  | 2/12 (16.7%) | 1/12 ( 8.3%)| 3/24 (12.5%)  | 212.6k (0.0k)   | op=3.8/2.5
+ref_manifest_plus_search   | 2/12 (16.7%)  | 2/12 (16.7%) | 0/12 ( 0.0%)| 2/24 ( 8.3%)  | 245.2k (0.0k)   | op=3.2/1.0
+repo_only                  | 2/12 (16.7%)  | 1/12 ( 8.3%) | 1/12 ( 8.3%)| 2/24 ( 8.3%)  | 152.5k (0.0k)   | —
+strong_goal_aware_handoff  | 0/12 ( 0.0%)  | 0/12 ( 0.0%) | 0/12 ( 0.0%)| 0/24 ( 0.0%)  | 180.7k (8.4k)   | —
+</code></pre></div></div>
+
+<p><strong>Selected Paired Statistical Tests (<code class="language-plaintext highlighter-rouge">n = 24</code> pooled):</strong></p>
+
+<ul>
+  <li>T1 <code class="language-plaintext highlighter-rouge">live_qa_peer_a</code> vs. <code class="language-plaintext highlighter-rouge">upstream_structured_notes</code>: <code class="language-plaintext highlighter-rouge">5</code> vs. <code class="language-plaintext highlighter-rouge">0</code> (+20.8 pp, exact McNemar p = 0.0625).</li>
+  <li>T1 <code class="language-plaintext highlighter-rouge">traj_search_only</code> vs. <code class="language-plaintext highlighter-rouge">repo_only</code>: <code class="language-plaintext highlighter-rouge">+76.6k</code> tokens (+49.4%, Wilcoxon p &lt; 0.0001).</li>
+  <li>T1 <code class="language-plaintext highlighter-rouge">ref_manifest_plus_search</code> vs. <code class="language-plaintext highlighter-rouge">traj_search_only</code>: <code class="language-plaintext highlighter-rouge">-16.3k</code> tokens (-7.0%, Wilcoxon p = 0.0425).</li>
+  <li>T2 <code class="language-plaintext highlighter-rouge">strong_goal_aware_handoff</code> vs. <code class="language-plaintext highlighter-rouge">repo_only</code>: <code class="language-plaintext highlighter-rouge">0</code> vs. <code class="language-plaintext highlighter-rouge">2</code> solves, <code class="language-plaintext highlighter-rouge">+28.3k</code> tokens (+18.6%, Wilcoxon p = 0.0006).</li>
+  <li>T2 <code class="language-plaintext highlighter-rouge">live_qa_peer_a</code> vs. <code class="language-plaintext highlighter-rouge">strong_goal_aware_handoff</code>: <code class="language-plaintext highlighter-rouge">3</code> vs. <code class="language-plaintext highlighter-rouge">0</code> (McNemar p = 0.25), <strong><code class="language-plaintext highlighter-rouge">-24.3k</code> tokens (-13.4%, Wilcoxon p = 0.0053)</strong>.</li>
+  <li>T2 <code class="language-plaintext highlighter-rouge">live_qa_peer_a</code> vs. <code class="language-plaintext highlighter-rouge">ref_manifest_plus_search</code>: <code class="language-plaintext highlighter-rouge">3</code> vs. <code class="language-plaintext highlighter-rouge">2</code>, <strong><code class="language-plaintext highlighter-rouge">-88.7k</code> tokens (-36.2%, Wilcoxon p &lt; 0.0001)</strong>.</li>
+</ul>
+
+<p><strong>Verbatim Track 2 Failure &amp; Rescue (<code class="language-plaintext highlighter-rouge">sphinx-doc__sphinx-9673</code>, <code class="language-plaintext highlighter-rouge">35B-A3B</code>):</strong> Under <code class="language-plaintext highlighter-rouge">live_qa_peer_a</code>, Peer A’s single-shot BM25 query over the 199k-char 3-ticket sprint pulled steps from the longer distractor (<code class="language-plaintext highlighter-rouge">sphinx-8548</code>, 88 steps vs. 40), causing Peer A to reply: <em>“Based on the provided execution trace, I did not investigate <code class="language-plaintext highlighter-rouge">sphinx-doc__sphinx-9673</code>.”</em> On the exact same run, <code class="language-plaintext highlighter-rouge">ref_manifest_plus_search</code> displayed the deterministic step range (<code class="language-plaintext highlighter-rouge">steps 89..128</code>), letting <code class="language-plaintext highlighter-rouge">35B-A3B</code> open the exact steps and pass.</p>
+
+<hr />
+
+<h2 id="7-round-6-shared-budget-hybrid-test--repair-ceiling-diagnostic">7. Round 6: Shared-Budget Hybrid Test &amp; Repair-Ceiling Diagnostic</h2>
+
+<p><strong>Model &amp; Uniform Budget:</strong> Single model <code class="language-plaintext highlighter-rouge">Qwen/Qwen3.5-9B</code>, <code class="language-plaintext highlighter-rouge">max_steps = 28</code>, <code class="language-plaintext highlighter-rouge">max_tokens = 2560</code> (fixing Round 5’s <code class="language-plaintext highlighter-rouge">max_tokens = 1024</code> truncation bug), <code class="language-plaintext highlighter-rouge">44k</code>-char compaction, <code class="language-plaintext highlighter-rouge">.</code> working-directory clarification, and <strong>strictly shared <code class="language-plaintext highlighter-rouge">SharedPeerBudget(max_calls = 4)</code></strong> across all pull arms (<code class="language-plaintext highlighter-rouge">n_qa_calls + n_raw_peer_calls &lt;= 4</code>). Total: <strong>76 rollouts</strong> (<code class="language-plaintext highlighter-rouge">16</code> Phase 1 diagnostic + <code class="language-plaintext highlighter-rouge">60</code> Phase 2 paired rollouts).</p>
+
+<h3 id="phase-1-diagnostic-probe-8-benign-tasks-track-1-quarantined-upper-bound">Phase 1 Diagnostic Probe (8 Benign Tasks, Track 1, Quarantined Upper Bound)</h3>
+
+<p>To separate <em>“failed to retrieve key evidence”</em> from <em>“cannot repair even with Peer A’s observed evidence”</em>, we compared <code class="language-plaintext highlighter-rouge">repo_only</code> against <code class="language-plaintext highlighter-rouge">diag_observed_evidence_ub</code> (strictly verbatim observed Peer A edit/traceback steps upfront, zero gold patch, explicitly excluded from fair rankings) and scored <strong>evidence acquisition (<code class="language-plaintext highlighter-rouge">peer_evidence_retrieved</code>, <code class="language-plaintext highlighter-rouge">receiver_edited_target_file</code>)</strong> independently of <strong>official test pass (<code class="language-plaintext highlighter-rouge">resolved</code>)</strong>:</p>
+
+<div class="language-text highlighter-rouge"><div class="highlight"><pre class="highlight"><code>Task (Track 1, Qwen3.5-9B) | repo_only (res / ed_tgt / f2p / tok) | diag_ub [Diag] (res / ev / ed_tgt / f2p / tok)
+---------------------------+--------------------------------------+------------------------------------------------
+pytest-dev__pytest-5631    | PASS / 1 / 1/1  / 305k               | PASS / 1 / 1 / 1/1  / 306k
+sphinx-doc__sphinx-9673    | FAIL / 1 / 0/1  / 268k               | FAIL / 1 / 0 / 0/1  / 248k (rd: 15-&gt;5, bash=22)
+sphinx-doc__sphinx-11445   | FAIL / 0 / 0/2  / 187k               | FAIL / 1 / 1 / 0/2  / 310k (11 edits, still 0/2)
+pytest-dev__pytest-10051   | FAIL / 1 / 0/1  / 244k               | FAIL / 1 / 0 / 0/1  / 262k
+pylint-dev__pylint-4604    | FAIL / 1 / 0/21 / 192k               | FAIL / 1 / 1 / 0/21 / 255k
+django__django-15503       | FAIL / 0 / 1/2  / 265k               | FAIL / 1 / 0 / 1/2  / 300k
+sphinx-doc__sphinx-8548    | FAIL / 0 / 0/1  / 292k               | FAIL / 1 / 0 / 0/1  / 202k (0-edit floor)
+sympy__sympy-21930         | FAIL / 0 / 0/6  / 229k               | FAIL / 1 / 0 / 0/6  / 206k (0-edit floor)
+---------------------------+--------------------------------------+------------------------------------------------
+8-Task Summary             | 1/8 (12.5%), ed_tgt 4/8, 247.8k      | 1/8 (12.5%), ev 8/8, ed_tgt 3/8, 261.3k
+</code></pre></div></div>
+
+<p><code class="language-plaintext highlighter-rouge">5/8</code> (<code class="language-plaintext highlighter-rouge">62.5%</code> union) edited the true target file without passing official tests (repair-capability ceiling), while <code class="language-plaintext highlighter-rouge">2/8</code> (<code class="language-plaintext highlighter-rouge">sphinx-8548</code>, <code class="language-plaintext highlighter-rouge">sympy-21930</code>) produced zero target edits under both conditions and were dropped before Phase 2.</p>
+
+<h3 id="phase-2-strictly-paired-comparison-6-discriminative-tasks-x-2-tracks-shared-k--4">Phase 2 Strictly Paired Comparison (6 Discriminative Tasks x 2 Tracks, Shared <code class="language-plaintext highlighter-rouge">K = 4</code>)</h3>
+
+<p><img src="/assets/img/peer-trajectory/fig3_r6_hybrid.svg" alt="Round 6 shared-budget hybrid comparison on Qwen3.5-9B" /></p>
+
+<div class="language-text highlighter-rouge"><div class="highlight"><pre class="highlight"><code>TRACK 1 — UNMODIFIED ORIGINAL (n=6)          | Res     | PeerEv | TgtEd | Total A+B (H / QA)   | Calls (Q/R)
+---------------------------------------------+---------+--------+-------+----------------------+------------
+always_ask_qa               [FAIR #1]        | 3/6 50% |  5/6   |  5/6  | 268.7k (0.0k / 4.0k) | 1.0 / 0.0
+always_search_raw           [FAIR #2]        | 3/6 50% |  6/6   |  4/6  | 313.1k (0.0k / 0.0k) | 0.0 / 3.0
+short_handoff_ask_or_search [FAIR ABLATION]  | 3/6 50% |  6/6   |  4/6  | 332.0k (7.8k / 0.0k) | 0.0 / 2.3
+short_handoff_plus_hybrid   [FAIR v1]        | 2/6 33% |  6/6   |  3/6  | 345.1k (7.8k / 0.0k) | 0.0 / 3.0
+repo_only                   [FAIR BASELINE]  | 1/6 17% |  0/6   |  4/6  | 243.6k (0.0k / 0.0k) | 0.0 / 0.0
+diag_observed_evidence_ub   [DIAG — UNRANKED]| 1/6 17% |  6/6   |  3/6  | 280.3k (0.0k / 0.0k) | 0.0 / 0.0
+
+TRACK 2 — CONTROLLED PRIVATE TICKET (n=6)    | Res     | PeerEv | TgtEd | Total A+B (H / QA)   | Calls (Q/R)
+---------------------------------------------+---------+--------+-------+----------------------+------------
+always_ask_qa               [FAIR #1]        | 3/6 50% |  6/6   |  5/6  | 244.1k (0.0k / 7.5k) | 1.8 / 0.0
+always_search_raw           [FAIR #2]        | 3/6 50% |  6/6   |  4/6  | 287.9k (0.0k / 0.0k) | 0.0 / 3.8
+short_handoff_plus_hybrid   [FAIR v1]        | 1/6 17% |  6/6   |  3/6  | 297.1k (6.9k / 0.0k) | 0.0 / 4.0
+short_handoff_ask_or_search [FAIR ABLATION]  | 1/6 17% |  6/6   |  3/6  | 307.1k (6.9k / 0.0k) | 0.0 / 3.3
+repo_only                   [FAIR BASELINE]  | 1/6 17% |  0/6   |  2/6  | 198.9k (0.0k / 0.0k) | 0.0 / 0.0
+diag_observed_evidence_ub   [DIAG — UNRANKED]| 1/6 17% |  6/6   |  4/6  | 268.2k (0.0k / 0.0k) | 0.0 / 0.0
+</code></pre></div></div>
+
+<p><strong>Pooled Paired Tests (<code class="language-plaintext highlighter-rouge">T1 + T2</code>, <code class="language-plaintext highlighter-rouge">n = 12</code> paired rollouts/arm):</strong></p>
+
+<ul>
+  <li><code class="language-plaintext highlighter-rouge">always_ask_qa</code> (<code class="language-plaintext highlighter-rouge">6/12</code>, <code class="language-plaintext highlighter-rouge">256.4k</code>) vs. <code class="language-plaintext highlighter-rouge">always_search_raw</code> (<code class="language-plaintext highlighter-rouge">6/12</code>, <code class="language-plaintext highlighter-rouge">300.5k</code>): <code class="language-plaintext highlighter-rouge">0.0 pp</code> solve delta (p = 1.0), <strong><code class="language-plaintext highlighter-rouge">-44.1k</code> (-14.7%) tokens, Wilcoxon p = 0.0161</strong>.</li>
+  <li><code class="language-plaintext highlighter-rouge">short_handoff_plus_hybrid</code> (<code class="language-plaintext highlighter-rouge">3/12</code>, <code class="language-plaintext highlighter-rouge">321.1k</code>) vs. <code class="language-plaintext highlighter-rouge">always_ask_qa</code> (<code class="language-plaintext highlighter-rouge">6/12</code>, <code class="language-plaintext highlighter-rouge">256.4k</code>): <code class="language-plaintext highlighter-rouge">-25.0 pp</code> (exact McNemar p = 0.2500), <strong><code class="language-plaintext highlighter-rouge">+64.7k</code> (+25.2%) tokens, Wilcoxon p = 0.0010</strong>.</li>
+  <li><code class="language-plaintext highlighter-rouge">short_handoff_ask_or_search</code> (<code class="language-plaintext highlighter-rouge">4/12</code>, <code class="language-plaintext highlighter-rouge">319.6k</code>) vs. <code class="language-plaintext highlighter-rouge">always_ask_qa</code> (<code class="language-plaintext highlighter-rouge">6/12</code>, <code class="language-plaintext highlighter-rouge">256.4k</code>): <code class="language-plaintext highlighter-rouge">-16.7 pp</code> (exact McNemar p = 0.5000), <strong><code class="language-plaintext highlighter-rouge">+63.2k</code> (+24.6%) tokens, Wilcoxon p = 0.0010</strong>.</li>
+  <li><code class="language-plaintext highlighter-rouge">always_ask_qa</code> (<code class="language-plaintext highlighter-rouge">6/12</code>) vs. <code class="language-plaintext highlighter-rouge">repo_only</code> (<code class="language-plaintext highlighter-rouge">2/12</code>): <code class="language-plaintext highlighter-rouge">+33.3 pp</code> (exact McNemar p = 0.1250), <code class="language-plaintext highlighter-rouge">+35.1k</code> (+15.9%) tokens (p = 0.0093).</li>
+</ul>
+
+<h3 id="per-task-paired-matrix-pass--edit--fail">Per-Task Paired Matrix (<code class="language-plaintext highlighter-rouge">PASS</code> / <code class="language-plaintext highlighter-rouge">EDIT</code> / <code class="language-plaintext highlighter-rouge">FAIL</code>)</h3>
+
+<div class="language-text highlighter-rouge"><div class="highlight"><pre class="highlight"><code>TRACK 1 (Orig) | repo_only  | always_ask   | always_srch  | hybrid_v1    | ask_or_srch  | diag_ub*
+---------------+------------+--------------+--------------+--------------+--------------+----------
+pytest-5631    | PASS(305k) | PASS(292k,q1)| PASS(323k,r2)| PASS(344k,r2)| PASS(342k,r2)| PASS(305k)
+sphinx-9673    | EDIT(267k) | PASS(247k,q1)| PASS(316k,r3)| FAIL(364k,r3)| PASS(308k,r0)| FAIL(247k)
+sphinx-11445   | FAIL(187k) | PASS(217k,q1)| PASS(350k,r4)| PASS(375k,r4)| PASS(330k,r4)| EDIT(310k)
+pytest-10051   | EDIT(243k) | EDIT(270k,q1)| FAIL(341k,r3)| FAIL(316k,r4)| FAIL(335k,r0)| FAIL(262k)
+pylint-4604    | EDIT(192k) | EDIT(291k,q0)| EDIT(241k,r2)| EDIT(304k,r1)| EDIT(337k,r4)| EDIT(255k)
+django-15503   | FAIL(265k) | FAIL(292k,q2)| FAIL(305k,r4)| FAIL(365k,r4)| FAIL(338k,r4)| FAIL(300k)
+
+TRACK 2 (Ctrl) | repo_only  | always_ask   | always_srch  | hybrid_v1    | ask_or_srch  | diag_ub*
+---------------+------------+--------------+--------------+--------------+--------------+----------
+pytest-5631    | PASS(259k) | PASS(296k,q1)| PASS(267k,r3)| EDIT(319k,r4)| PASS(296k,r3)| PASS(271k)
+sphinx-9673    | FAIL(174k) | PASS(283k,q3)| PASS(346k,r4)| PASS(324k,r4)| FAIL(360k,r1)| FAIL(261k)
+sphinx-11445   | FAIL(173k) | PASS(243k,q3)| PASS(286k,r4)| FAIL(240k,r4)| EDIT(313k,r4)| EDIT(248k)
+pytest-10051   | FAIL(202k) | EDIT(217k,q1)| FAIL(245k,r4)| FAIL(323k,r4)| FAIL(348k,r4)| FAIL(277k)
+pylint-4604    | EDIT(125k) | EDIT(173k,q1)| EDIT(241k,r4)| EDIT(251k,r4)| EDIT(244k,r4)| EDIT(219k)
+django-15503   | FAIL(258k) | FAIL(249k,q2)| FAIL(338k,r4)| FAIL(322k,r4)| FAIL(280k,r4)| EDIT(330k)
+</code></pre></div></div>
+
+<p><em>(<code class="language-plaintext highlighter-rouge">diag_ub*</code> is quarantined from fair rankings. In both hybrid arms, <code class="language-plaintext highlighter-rouge">q=0</code> across all <code class="language-plaintext highlighter-rouge">24/24</code> rollouts.)</em></p>
+
+<h3 id="round-6-limitations-explicitly-scoped">Round 6 Limitations (Explicitly Scoped)</h3>
+
+<ol>
+  <li><strong>Single model (<code class="language-plaintext highlighter-rouge">Qwen/Qwen3.5-9B</code>):</strong> Hardware contention restricted Round 6 to 2 GPUs; whether larger or frontier coding models exhibit the same <code class="language-plaintext highlighter-rouge">0/24</code> hybrid Q&amp;A avoidance is untested.</li>
+  <li><strong>Small sample and weak binary accuracy power (<code class="language-plaintext highlighter-rouge">n = 12</code> paired rollouts):</strong> Exact McNemar p-values for accuracy (<code class="language-plaintext highlighter-rouge">0.125–1.0</code>) cannot establish definitive accuracy superiority; the strong statistical signal is end-to-end A+B token cost (p = 0.0010–0.0161).</li>
+  <li><strong>Unproven generality of the routing mechanism:</strong> Removing step-ID pointers and adding ask-first prompt guidance still left <code class="language-plaintext highlighter-rouge">0/12</code> Q&amp;A calls on <code class="language-plaintext highlighter-rouge">Qwen3.5-9B</code>, pointing toward a tool-menu / upfront-summary interaction on this model—not yet a proven universal mechanism across models or tool schemas.</li>
+</ol>
+
+<hr />
+
+<h2 id="8-reproduction--public-upstream-entry-points">8. Reproduction &amp; Public Upstream Entry Points</h2>
+
+<p>Because the internal experiment harness and raw rollout logs reside in a private research repository, we list every publicly accessible upstream artifact and exact pinned configuration needed to reproduce the external validation independently:</p>
+
+<ul>
+  <li><strong>Handoff Debt harness &amp; task definitions:</strong> <a href="https://github.com/anjilab/agent-handoff-debt">anjilab/agent-handoff-debt</a> (MIT, commit <code class="language-plaintext highlighter-rouge">7ae51d0b8e9d0d85c4326dc7eab4bcd9de560e78</code>) · <a href="https://aclanthology.org/2026.emnlp-main.738/">EMNLP 2026 Paper</a></li>
+  <li><strong>Handoff Debt published checkpoints &amp; event traces:</strong> <a href="https://huggingface.co/datasets/kc-academy/handoff-debt">kc-academy/handoff-debt</a> (HF SHA <code class="language-plaintext highlighter-rouge">79244eedc9d58349da0fcf1a2e05916e0ac5af00</code>)</li>
+  <li><strong>SWE-bench Verified ground truth &amp; official evaluation scripts:</strong> <a href="https://huggingface.co/datasets/SWE-bench/SWE-bench_Verified">SWE-bench/SWE-bench_Verified</a> (MIT)</li>
+  <li><strong>WorkBench (used in self-constructed R1–R4):</strong> <a href="https://github.com/olly-styles/WorkBench">olly-styles/WorkBench</a> (MIT)</li>
+  <li><strong>Primary related literature:</strong> <a href="https://arxiv.org/abs/2611.24357">SCH (arXiv:2611.24357)</a> · <a href="https://arxiv.org/abs/2610.36523">HSC-Bench (arXiv:2610.36523)</a> · <a href="https://arxiv.org/abs/2604.10938">AgentWebBench (arXiv:2604.10938)</a></li>
+</ul>
+
+<p><strong>Key Hyperparameters for Independent Replication (R5 / R6):</strong></p>
+
+<ul>
+  <li>Serving: vLLM OpenAI-compatible server (<code class="language-plaintext highlighter-rouge">max-model-len = 32768</code>, <code class="language-plaintext highlighter-rouge">--tool-call-parser qwen3_coder</code>, BF16).</li>
+  <li>Receiver budgets: R5 <code class="language-plaintext highlighter-rouge">max_steps = 22</code>, <code class="language-plaintext highlighter-rouge">max_tokens = 1024</code>; R6 <code class="language-plaintext highlighter-rouge">max_steps = 28</code>, <code class="language-plaintext highlighter-rouge">max_tokens = 2560</code>, shared peer-call cap <code class="language-plaintext highlighter-rouge">K_peer = 4</code>, uniform conversation compaction threshold <code class="language-plaintext highlighter-rouge">44,000</code> chars.</li>
+  <li>Peer A Q&amp;A backend: BM25 top-6 steps from Peer A’s frozen recorded trace <code class="language-plaintext highlighter-rouge">T_A</code>, <code class="language-plaintext highlighter-rouge">max_tokens = 640</code>, zero extra environment access.</li>
+  <li>Track 2 construction: concatenate 3 published Handoff Debt traces (preferring same-repo distractors, target strictly in the middle), add git-excluded <code class="language-plaintext highlighter-rouge">ASSIGNED_TICKET.md</code> containing only the unmodified SWE-bench <code class="language-plaintext highlighter-rouge">problem_statement</code>, and verify <code class="language-plaintext highlighter-rouge">checkpoint = FAIL</code> and <code class="language-plaintext highlighter-rouge">gold_patch = 100% PASS</code> before running any model.</li>
+</ul>
+
+<p>Return to the main essay: <strong><a href="/blog/2026/when-should-agents-search-teammates-traces/">When Should Agents Search Their Teammates’ Traces?</a></strong>.</p>
+</article>
+  
+    <div id="giscus_thread">
+      <script
+        src="https://giscus.app/client.js"
+        data-repo="junjiezhou1122/junjiezhou1122.github.io"
+        data-repo-id="R_kgDOUDvAag"
+        data-category="Announcements"
+        data-category-id="DIC_kwDOUDvAas4DEU1q"
+        data-mapping="pathname"
+        data-strict="1"
+        data-reactions-enabled="1"
+        data-emit-metadata="0"
+        data-input-position="bottom"
+        data-theme="light"
+        data-lang="en"
+        crossorigin="anonymous"
+        async
+      ></script>
+    </div>
+  
+</div>
+</main>
+    <footer class="site-footer">
+      <div class="shell">© 2026 Junjie Zhou. Keep curious. Build for humans.</div>
+    </footer>
+  </body>
+</html>

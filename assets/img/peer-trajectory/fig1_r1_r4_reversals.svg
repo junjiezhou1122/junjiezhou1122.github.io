@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="446" viewBox="0 0 720 446" role="img" aria-label="Rounds 1 to 4 Self-Constructed Benchmark Reversals">
+  <title>Rounds 1 to 4 Self-Constructed Benchmark Reversals</title>
+  <rect x="0.5" y="0.5" width="719" height="445" rx="10" fill="#ffffff" stroke="#e5e7eb"/>
+  <g font-family="'Hanken Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif">
+<text x="20" y="28" font-size="14.5" font-weight="700" fill="#111827">Rounds 1–4 (Self-Constructed Benchmarks): Four Empirical Reversals</text>
+<text x="20" y="45" font-size="11.2" fill="#6b7280">6,818 paired rollouts across Qwen3.5-4B, Qwen3.5-9B, and Qwen2.5-7B-Instruct (strict pass rate &amp; mean total tokens)</text>
+<line x1="20" y1="56" x2="700" y2="56" stroke="#e5e7eb"/>
+<rect x="20" y="68" width="332" height="136" rx="8" fill="#f8fafc" stroke="#e5e7eb"/>
+<text x="32" y="88" font-size="11.5" font-weight="700" fill="#111827">R1: Frozen Unanticipated (WB, n=72)</text>
+<text x="32" y="103" font-size="10.0" fill="#4b5563">Raw search beats structured handoff (+30.6 pp, p=3e-6)</text>
+<text x="145" y="128" text-anchor="end" font-size="10.2" font-weight="600" fill="#111827">Traj Search Only</text>
+<rect x="152" y="118" width="102" height="13" rx="3" fill="#e2e8f0"/>
+<rect x="152" y="118" width="80.8" height="13" rx="3" fill="#1a73e8"/>
+<text x="260" y="128" font-size="9.9" font-weight="600" fill="#4b5563">79.2%</text>
+<text x="145" y="160" text-anchor="end" font-size="10.2" font-weight="600" fill="#111827">Structured Handoff</text>
+<rect x="152" y="150" width="102" height="13" rx="3" fill="#e2e8f0"/>
+<rect x="152" y="150" width="49.6" height="13" rx="3" fill="#d97706"/>
+<text x="260" y="160" font-size="9.9" font-weight="600" fill="#4b5563">48.6%</text>
+<rect x="368" y="68" width="332" height="136" rx="8" fill="#f8fafc" stroke="#e5e7eb"/>
+<text x="380" y="88" font-size="11.5" font-weight="700" fill="#111827">R2: Active Evolving Code (3 models, n=110)</text>
+<text x="380" y="103" font-size="10.0" fill="#4b5563">REVERSAL: Live bidir beats naive search (+18.2 pp, p=5e-4)</text>
+<text x="493" y="128" text-anchor="end" font-size="10.2" font-weight="600" fill="#111827">Live Bidir Comm</text>
+<rect x="500" y="118" width="102" height="13" rx="3" fill="#e2e8f0"/>
+<rect x="500" y="118" width="75.1" height="13" rx="3" fill="#059669"/>
+<text x="608" y="128" font-size="9.9" font-weight="600" fill="#4b5563">73.6% · 39k</text>
+<text x="493" y="160" text-anchor="end" font-size="10.2" font-weight="600" fill="#111827">Live Traj Search</text>
+<rect x="500" y="150" width="102" height="13" rx="3" fill="#e2e8f0"/>
+<rect x="500" y="150" width="56.6" height="13" rx="3" fill="#dc2626"/>
+<text x="608" y="160" font-size="9.9" font-weight="600" fill="#4b5563">55.5% · 50k</text>
+<rect x="20" y="218" width="332" height="192" rx="8" fill="#f8fafc" stroke="#e5e7eb"/>
+<text x="32" y="238" font-size="11.5" font-weight="700" fill="#111827">R3: Goal-Aware Named vs. Private Key (n=24)</text>
+<text x="32" y="253" font-size="10.0" fill="#4b5563">H_aware wins named long (83%), fails private k_B</text>
+<text x="145" y="278" text-anchor="end" font-size="10.2" font-weight="600" fill="#111827">Named Long: H_aware</text>
+<rect x="152" y="268" width="102" height="13" rx="3" fill="#e2e8f0"/>
+<rect x="152" y="268" width="85.0" height="13" rx="3" fill="#059669"/>
+<text x="260" y="278" font-size="9.9" font-weight="600" fill="#4b5563">83.3% · 21k</text>
+<text x="145" y="310" text-anchor="end" font-size="10.2" font-weight="600" fill="#111827">Private k_B: H_aware</text>
+<rect x="152" y="300" width="102" height="13" rx="3" fill="#e2e8f0"/>
+<rect x="152" y="300" width="25.5" height="13" rx="3" fill="#dc2626"/>
+<text x="260" y="310" font-size="9.9" font-weight="600" fill="#4b5563">25.0% · 0 pp</text>
+<text x="145" y="342" text-anchor="end" font-size="10.2" font-weight="600" fill="#111827">Private k_B: Search</text>
+<rect x="152" y="332" width="102" height="13" rx="3" fill="#e2e8f0"/>
+<rect x="152" y="332" width="102.0" height="13" rx="3" fill="#1a73e8"/>
+<text x="260" y="342" font-size="9.9" font-weight="600" fill="#4b5563">100% · p=8e-6</text>
+<rect x="368" y="218" width="332" height="192" rx="8" fill="#f8fafc" stroke="#e5e7eb"/>
+<text x="380" y="238" font-size="11.5" font-weight="700" fill="#111827">R4: 24-Sub Cutoff &amp; Unindexed Cliff (n=24)</text>
+<text x="380" y="253" font-size="10.0" fill="#4b5563">Zero-LLM manifest cuts cost (-38%) unless unindexed</text>
+<text x="493" y="278" text-anchor="end" font-size="10.2" font-weight="600" fill="#111827">24-Sub: H_aware</text>
+<rect x="500" y="268" width="102" height="13" rx="3" fill="#e2e8f0"/>
+<rect x="500" y="268" width="21.2" height="13" rx="3" fill="#dc2626"/>
+<text x="608" y="278" font-size="9.9" font-weight="600" fill="#4b5563">20.8% · 23k</text>
+<text x="493" y="310" text-anchor="end" font-size="10.2" font-weight="600" fill="#111827">24-Sub: Manifest</text>
+<rect x="500" y="300" width="102" height="13" rx="3" fill="#e2e8f0"/>
+<rect x="500" y="300" width="102.0" height="13" rx="3" fill="#059669"/>
+<text x="608" y="310" font-size="9.9" font-weight="600" fill="#4b5563">100% · 11.9k</text>
+<text x="493" y="342" text-anchor="end" font-size="10.2" font-weight="600" fill="#111827">Unidx: Manifest Only</text>
+<rect x="500" y="332" width="102" height="13" rx="3" fill="#e2e8f0"/>
+<rect x="500" y="332" width="102.0" height="13" rx="3" fill="#d97706"/>
+<text x="608" y="342" font-size="9.9" font-weight="600" fill="#4b5563">100% · 115k!</text>
+<text x="493" y="374" text-anchor="end" font-size="10.2" font-weight="600" fill="#111827">Unidx: Man+Search</text>
+<rect x="500" y="364" width="102" height="13" rx="3" fill="#e2e8f0"/>
+<rect x="500" y="364" width="102.0" height="13" rx="3" fill="#1a73e8"/>
+<text x="608" y="374" font-size="9.9" font-weight="600" fill="#4b5563">100% · 43.4k</text>
+<text x="20" y="435" font-size="10.0" fill="#6b7280">Source: Self-constructed CodeCollabBench, WorkBenchCollab, LiveCollab, GoalVisBench &amp; NavFailBench (Rounds 1–4).</text>
+  </g>
+</svg>
