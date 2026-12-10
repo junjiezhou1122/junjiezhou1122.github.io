@@ -1,4 +1,3 @@
-{% assign asset_version = site.time | date: '%Y%m%d%H%M%S' %}
 {% assign locale = site.data.locales[page.lang] %}
 <!doctype html>
 <html lang="{{ page.lang }}">
@@ -17,9 +16,18 @@
     {% endfor %}
     {% feed_meta %}
     <link rel="icon" href="{{ '/assets/favicon.svg' | relative_url }}" type="image/svg+xml">
-    <link rel="preload" href="{{ '/assets/fonts/HankenGrotesk-Variable.ttf' | relative_url }}" as="font" type="font/ttf" crossorigin>
-    <link rel="stylesheet" href="{{ '/assets/css/site.css' | relative_url }}?v={{ asset_version }}">
-    <script src="{{ '/assets/js/site.js' | relative_url }}?v={{ asset_version }}" defer></script>
+    <link rel="preload" href="{{ '/assets/fonts/HankenGrotesk-Variable.woff2' | relative_url }}" as="font" type="font/woff2" crossorigin>
+    {% if page.section == 'about' %}
+      <link
+        rel="preload"
+        as="image"
+        imagesrcset="{{ '/assets/img/junjie-profile-256.webp' | relative_url }} 256w, {{ '/assets/img/junjie-profile-480.webp' | relative_url }} 480w, {{ '/assets/img/junjie-profile-580.webp' | relative_url }} 580w"
+        imagesizes="(max-width: 860px) 128px, 290px"
+        fetchpriority="high"
+      >
+    {% endif %}
+    <link rel="stylesheet" href="{{ '/assets/css/site.css' | relative_url }}?v={{ site.data.asset_hashes.css }}">
+    <script src="{{ '/assets/js/site.js' | relative_url }}?v={{ site.data.asset_hashes.js }}" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">{{ locale.skip }}</a>

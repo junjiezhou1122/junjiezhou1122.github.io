@@ -5,6 +5,5 @@ output/
 test-results/
 playwright-report/
 vendor/
-.audit/
 .agents/skills/humanizer/
 site/_posts/

@@ -1,9 +1,15 @@
+require 'digest'
+
 module PersonalSite
   class Archives < Jekyll::Generator
     priority :high
 
     def generate(site)
-      documents = site.pages.select { |page| page.output_ext == ".html" } + site.posts.docs
+      site.data['asset_hashes'] = {
+        'css' => asset_hash(site, 'assets/css/site.css'),
+        'js' => asset_hash(site, 'assets/js/site.js'),
+      }
+      documents = site.pages.select { |page| page.output_ext == '.html' } + site.posts.docs
       routes = {}
       documents.each do |page|
         locale = page.data['lang']
@@ -47,6 +53,11 @@ module PersonalSite
 
     private
 
+    def asset_hash(site, rel_path)
+      full = File.join(site.source, rel_path)
+      Digest::SHA256.file(full).hexdigest[0, 10]
+    end
+
     def add(archives, route, title, post)
       archive = archives[route] ||= { title: title, posts: [] }
       archive[:posts] << post
@@ -55,5 +66,36 @@ module PersonalSite
     def fail!(page, message)
       raise Jekyll::Errors::FatalException, "#{page.path}: #{message}"
     end
+  end
+
+  def self.svg_dimensions(source_dir, src)
+    return nil unless src.start_with?('/assets/') && src.end_with?('.svg')
+
+    path = File.join(source_dir, src.delete_prefix('/'))
+    return nil unless File.file?(path)
+
+    head = File.read(path, 512)
+    width = head[/\bwidth="(\d+)"/, 1]
+    height = head[/\bheight="(\d+)"/, 1]
+    width && height ? [width, height] : nil
+  end
+end
+
+Jekyll::Hooks.register :posts, :post_render do |doc|
+  next unless doc.output.include?('<img ')
+
+  source_dir = doc.site.source
+  doc.output = doc.output.gsub(/<img\b([^>]*?)\s*(\/?)>/) do
+    attrs = Regexp.last_match(1)
+    closing = Regexp.last_match(2)
+    extra = +''
+    if (src = attrs[/\bsrc="([^"]+)"/, 1]) && !attrs.include?('width=') && !attrs.include?('height=')
+      if (dims = PersonalSite.svg_dimensions(source_dir, src))
+        extra << %( width="#{dims[0]}" height="#{dims[1]}")
+      end
+    end
+    extra << ' loading="lazy"' unless attrs.include?('loading=')
+    extra << ' decoding="async"' unless attrs.include?('decoding=')
+    "<img#{attrs}#{extra}#{closing}>"
   end
 end
