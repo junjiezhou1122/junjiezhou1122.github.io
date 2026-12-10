@@ -1,5 +1,4 @@
 
-
 <!doctype html>
 <html lang="en">
   <head>
@@ -15,9 +14,10 @@
     
     <link type="application/atom+xml" rel="alternate" href="https://junjiezhou1122.github.io/feed.xml" title="Junjie Zhou" />
     <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
-    <link rel="preload" href="/assets/fonts/HankenGrotesk-Variable.ttf" as="font" type="font/ttf" crossorigin>
-    <link rel="stylesheet" href="/assets/css/site.css?v=20261208231521">
-    <script src="/assets/js/site.js?v=20261208231521" defer></script>
+    <link rel="preload" href="/assets/fonts/HankenGrotesk-Variable.woff2" as="font" type="font/woff2" crossorigin>
+    
+    <link rel="stylesheet" href="/assets/css/site.css?v=889d140d0e">
+    <script src="/assets/js/site.js?v=8f3975cdba" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
@@ -79,7 +79,7 @@
 
 <p>Only when evolving WorkBench traces grew long (<code class="language-plaintext highlighter-rouge">27k–40k</code> characters, <code class="language-plaintext highlighter-rouge">n = 25</code>) did raw search cross back ahead (<strong>92.0%</strong> at <code class="language-plaintext highlighter-rouge">74.2k</code> tokens vs. <strong>64.0%</strong> at <code class="language-plaintext highlighter-rouge">102.6k</code> tokens for live bidirectional messaging, p = 0.039), because repeated live clarifications forced Peer A to re-process its entire growing multi-wave history on every turn.</p>
 
-<p><img src="/assets/img/peer-trajectory/fig1_r1_r4_reversals.svg" alt="Rounds 1 to 4 self-constructed benchmark reversals" /></p>
+<p><img src="/assets/img/peer-trajectory/fig1_r1_r4_reversals.svg" alt="Rounds 1 to 4 self-constructed benchmark reversals" width="720" height="446" loading="lazy" decoding="async"/></p>
 
 <hr />
 
@@ -114,7 +114,7 @@
   <li><strong>Track 2 (Controlled Multi-Issue Private Ticket, <code class="language-plaintext highlighter-rouge">120</code> rollouts):</strong> Concatenates three real published traces (target in the middle, <code class="language-plaintext highlighter-rouge">185k–380k</code> raw chars); Peer A sees verbatim G<sub>B</sub>, while Receiver B reads its assigned ticket from a local git-excluded <code class="language-plaintext highlighter-rouge">ASSIGNED_TICKET.md</code> containing only the unmodified SWE-bench problem statement (zero answer leakage).</li>
 </ul>
 
-<p><img src="/assets/img/peer-trajectory/fig2_r5_handoff_debt.svg" alt="Round 5 external Handoff Debt Track 1 versus Track 2 results" /></p>
+<p><img src="/assets/img/peer-trajectory/fig2_r5_handoff_debt.svg" alt="Round 5 external Handoff Debt Track 1 versus Track 2 results" width="720" height="502" loading="lazy" decoding="async"/></p>
 
 <p>Two predictions from Rounds 1–4 held on real code, and one reversed hard:</p>
 
@@ -138,7 +138,7 @@
 
 <p>Dropping the two 0-edit floor tasks (<code class="language-plaintext highlighter-rouge">sphinx-8548</code>, <code class="language-plaintext highlighter-rouge">sympy-21930</code>), we ran the fair controlled comparison on the <strong>6 discriminative tasks across both Track 1 (Original) and Track 2 (Controlled Multi-Issue)</strong> on <code class="language-plaintext highlighter-rouge">Qwen3.5-9B</code> (<code class="language-plaintext highlighter-rouge">n = 12</code> paired rollouts per arm across both tracks; <code class="language-plaintext highlighter-rouge">76</code> rollouts total including Phase 1). Every pull arm shared a single hard budget of <strong><code class="language-plaintext highlighter-rouge">K = 4</code> total peer calls</strong> (<code class="language-plaintext highlighter-rouge">qa_calls + raw_calls &lt;= 4</code>), and every token count included Receiver B + Peer A short-handoff generation + Peer A Q&amp;A.</p>
 
-<p><img src="/assets/img/peer-trajectory/fig3_r6_hybrid.svg" alt="Round 6 shared-budget hybrid comparison on Qwen3.5-9B" /></p>
+<p><img src="/assets/img/peer-trajectory/fig3_r6_hybrid.svg" alt="Round 6 shared-budget hybrid comparison on Qwen3.5-9B" width="720" height="355" loading="lazy" decoding="async"/></p>
 
 <table>
   <thead>
@@ -247,7 +247,8 @@
   
     <div id="giscus_thread">
       <script
-        src="https://giscus.app/client.js"
+        type="text/plain"
+        data-src="https://giscus.app/client.js"
         data-repo="junjiezhou1122/junjiezhou1122.github.io"
         data-repo-id="R_kgDOUDvAag"
         data-category="Announcements"
@@ -259,8 +260,7 @@
         data-input-position="bottom"
         data-theme="light"
         data-lang="en"
-        crossorigin="anonymous"
-        async
+        data-loading="lazy"
       ></script>
     </div>
   

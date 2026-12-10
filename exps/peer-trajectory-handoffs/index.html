@@ -1,5 +1,4 @@
 
-
 <!doctype html>
 <html lang="en">
   <head>
@@ -15,9 +14,10 @@
     
     <link type="application/atom+xml" rel="alternate" href="https://junjiezhou1122.github.io/feed.xml" title="Junjie Zhou" />
     <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
-    <link rel="preload" href="/assets/fonts/HankenGrotesk-Variable.ttf" as="font" type="font/ttf" crossorigin>
-    <link rel="stylesheet" href="/assets/css/site.css?v=20261208231521">
-    <script src="/assets/js/site.js?v=20261208231521" defer></script>
+    <link rel="preload" href="/assets/fonts/HankenGrotesk-Variable.woff2" as="font" type="font/woff2" crossorigin>
+    
+    <link rel="stylesheet" href="/assets/css/site.css?v=889d140d0e">
+    <script src="/assets/js/site.js?v=8f3975cdba" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
@@ -133,7 +133,7 @@ Long/Buried WB 27k-40k chars (n=25)  | 64.0% (102.6k)    | 92.0% (74.2k)     | �
 
 <p>To isolate why <code class="language-plaintext highlighter-rouge">H_aware</code> still collapsed on <code class="language-plaintext highlighter-rouge">wb_receiver_private_context</code> (<code class="language-plaintext highlighter-rouge">25.0%</code> blind -&gt; <code class="language-plaintext highlighter-rouge">25.0%</code> aware vs. <code class="language-plaintext highlighter-rouge">100.0%</code> search, p = 8 × 10⁻⁶), we added a decisive mechanistic arm: <code class="language-plaintext highlighter-rouge">comm_aware_self_search</code>, giving Peer A BM25 search over its <em>own</em> trace after seeing G<sub>B</sub>. On <code class="language-plaintext highlighter-rouge">Qwen3.5-9B</code>, it produced a <strong>100% vs. 0% double dissociation</strong>: <code class="language-plaintext highlighter-rouge">12/12</code> on named long traces vs. <code class="language-plaintext highlighter-rouge">0/12</code> (<code class="language-plaintext highlighter-rouge">0/36</code> across all three models) when the lookup key sat in Receiver B’s private Calendar or ticket file. Scaling a staging snapshot from 6 subsystems to 24 exposed a second sharp cliff: trying to enumerate all 24 verbatim caused all <code class="language-plaintext highlighter-rouge">12/12</code> <code class="language-plaintext highlighter-rouge">9B</code> <code class="language-plaintext highlighter-rouge">H_aware</code> handoffs to hit the 1,024-token output cap mid-Batch 2, dropping pass rate from <code class="language-plaintext highlighter-rouge">75.0%</code> (<code class="language-plaintext highlighter-rouge">H_blind</code>) to <code class="language-plaintext highlighter-rouge">8.3%</code> (<code class="language-plaintext highlighter-rouge">H_aware</code>, p = 0.0078) while raw search stayed at <code class="language-plaintext highlighter-rouge">100.0%</code>.</p>
 
-<p><img src="/assets/img/peer-trajectory/fig1_r1_r4_reversals.svg" alt="Rounds 1 to 4 self-constructed benchmark reversals" /></p>
+<p><img src="/assets/img/peer-trajectory/fig1_r1_r4_reversals.svg" alt="Rounds 1 to 4 self-constructed benchmark reversals" width="720" height="446" loading="lazy" decoding="async"/></p>
 
 <details>
 <summary>R3 counterfactual matrix, heterogeneous 4B-&gt;9B flip, and Qwen2.5-7B confabulation</summary>
@@ -204,7 +204,7 @@ Legacy tool-activation floor (Qwen2.5-7B-Instruct):
 
 <p>The biggest shock was economic: in Rounds 1–4, Receiver B ran <code class="language-plaintext highlighter-rouge">2–7</code> turns over clean JSON, so a structural manifest saved tokens. On real 22-turn SWE-bench debugging, re-prefilling a <code class="language-plaintext highlighter-rouge">4.5k–7.9k</code>-char manifest or multi-KB raw shell outputs across twenty turns inflated <code class="language-plaintext highlighter-rouge">traj_search_only</code> and <code class="language-plaintext highlighter-rouge">ref_manifest_plus_search</code> to <code class="language-plaintext highlighter-rouge">213k–245k</code> tokens (<code class="language-plaintext highlighter-rouge">+34%–61%</code> over <code class="language-plaintext highlighter-rouge">repo_only</code> and <code class="language-plaintext highlighter-rouge">live_qa_peer_a</code>, p &lt; 10⁻⁴). Meanwhile, <code class="language-plaintext highlighter-rouge">live_qa_peer_a</code> ranked first on both tracks (<code class="language-plaintext highlighter-rouge">5/24</code> T1 at <code class="language-plaintext highlighter-rouge">-63.7%</code> peer overhead vs. goal-aware; <code class="language-plaintext highlighter-rouge">3/24</code> T2 at <code class="language-plaintext highlighter-rouge">156.5k</code> total tokens, <code class="language-plaintext highlighter-rouge">-13.4%</code> vs. goal-aware, p = 0.0053)—yet also exposed a single-shot BM25 recall failure on Track 2 <code class="language-plaintext highlighter-rouge">sphinx-doc__sphinx-9673</code> (<code class="language-plaintext highlighter-rouge">35B-A3B</code>), where Peer A falsely denied investigating the ticket and <code class="language-plaintext highlighter-rouge">ref_manifest_plus_search</code> rescued the solve via its per-ticket step range (<code class="language-plaintext highlighter-rouge">steps 89..128</code>).</p>
 
-<p><img src="/assets/img/peer-trajectory/fig2_r5_handoff_debt.svg" alt="Round 5 external Handoff Debt Track 1 versus Track 2 results" /></p>
+<p><img src="/assets/img/peer-trajectory/fig2_r5_handoff_debt.svg" alt="Round 5 external Handoff Debt Track 1 versus Track 2 results" width="720" height="502" loading="lazy" decoding="async"/></p>
 
 <details>
 <summary>R5 pilot (6) vs. full scale-up (12) tables, paired tests, and verified task list</summary>
@@ -292,7 +292,7 @@ sympy__sympy-21930         | FAIL / 0 / 0/6  / 229k               | FAIL / 1 / 0
 
 <p><strong>Strict epistemic limits on Round 6:</strong> Because GPU contention restricted Round 6 to 2 GPUs (<code class="language-plaintext highlighter-rouge">Qwen3.5-9B</code> only) and <code class="language-plaintext highlighter-rouge">n = 12</code> paired rollouts, exact McNemar p-values on binary accuracy (<code class="language-plaintext highlighter-rouge">0.125–1.0</code>) provide weak statistical evidence, and <code class="language-plaintext highlighter-rouge">0/24</code> Q&amp;A calls on one 9B model does <strong>not</strong> prove a universal causal mechanism across larger models or different tool schemas.</p>
 
-<p><img src="/assets/img/peer-trajectory/fig3_r6_hybrid.svg" alt="Round 6 shared-budget hybrid comparison on Qwen3.5-9B" /></p>
+<p><img src="/assets/img/peer-trajectory/fig3_r6_hybrid.svg" alt="Round 6 shared-budget hybrid comparison on Qwen3.5-9B" width="720" height="355" loading="lazy" decoding="async"/></p>
 
 <details>
 <summary>R6 Track 1 &amp; Track 2 full breakdowns, pooled paired tests, and 6-task paired matrices</summary>
@@ -383,7 +383,8 @@ TOTAL | 4 self-constructed + 2 external rounds     | —              | 7,158   
   
     <div id="giscus_thread">
       <script
-        src="https://giscus.app/client.js"
+        type="text/plain"
+        data-src="https://giscus.app/client.js"
         data-repo="junjiezhou1122/junjiezhou1122.github.io"
         data-repo-id="R_kgDOUDvAag"
         data-category="Announcements"
@@ -395,8 +396,7 @@ TOTAL | 4 self-constructed + 2 external rounds     | —              | 7,158   
         data-input-position="bottom"
         data-theme="light"
         data-lang="en"
-        crossorigin="anonymous"
-        async
+        data-loading="lazy"
       ></script>
     </div>
   
