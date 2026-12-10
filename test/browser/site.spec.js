@@ -57,7 +57,7 @@ for (const route of ["/", "/zh/"]) {
   test(`QR is lazy and accessible ${route}`, async ({ page }) => {
     const qrRequests = [];
     page.on("request", (request) => {
-      if (request.url().includes("wechat-qr.JPG")) qrRequests.push(request.url());
+      if (request.url().includes("wechat-qr.webp")) qrRequests.push(request.url());
     });
     await page.setViewportSize({ width: 375, height: 900 });
     await page.goto(route);
@@ -82,3 +82,21 @@ for (const route of ["/", "/zh/"]) {
     expect(qrRequests).toHaveLength(1);
   });
 }
+
+test("Giscus loads lazily when scrolled near comments", async ({ page }) => {
+  const giscusRequests = [];
+  await page.route("https://giscus.app/**", (route) => {
+    giscusRequests.push(route.request().url());
+    return route.fulfill({ contentType: "application/javascript", body: "" });
+  });
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/blog/2026/no-history-no-personal-ai/");
+  await page.waitForLoadState("networkidle");
+  expect(giscusRequests).toHaveLength(0);
+  await page.locator("#giscus_thread").scrollIntoViewIfNeeded();
+  await expect.poll(() => giscusRequests.length).toBe(1);
+  expect(giscusRequests[0]).toBe("https://giscus.app/client.js");
+  const script = page.locator('#giscus_thread script[src="https://giscus.app/client.js"]');
+  await expect(script).toHaveAttribute("data-mapping", "pathname");
+  await expect(script).toHaveAttribute("data-strict", "1");
+});

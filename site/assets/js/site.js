@@ -13,11 +13,12 @@ document.querySelector(".site-header").addEventListener("keydown", (event) => {
     menuButton.focus();
   }
 });
-if (document.getElementById("wechat-qr-dialog")) {
-  const dialog = document.getElementById("wechat-qr-dialog");
+
+const dialog = document.getElementById("wechat-qr-dialog");
+if (dialog) {
   const closeButton = document.getElementById("wechat-dialog-close");
   const trigger = document.querySelector('.contact-icons a[href="#wechat-qr-dialog"]');
-  const qrCode = dialog?.querySelector("img[data-src]");
+  const qrCode = dialog.querySelector("img[data-src]");
 
   if (
     !(dialog instanceof HTMLDialogElement) ||
@@ -29,15 +30,9 @@ if (document.getElementById("wechat-qr-dialog")) {
     throw new Error("WeChat dialog initialization failed: required elements are missing.");
   }
 
-  trigger.setAttribute("aria-haspopup", "dialog");
-  trigger.setAttribute("aria-controls", dialog.id);
-
   trigger.addEventListener("click", (event) => {
     event.preventDefault();
-    if (qrCode.dataset.loaded !== "true") {
-      qrCode.src = qrCode.dataset.src;
-      qrCode.dataset.loaded = "true";
-    }
+    if (!qrCode.getAttribute("src")) qrCode.src = qrCode.dataset.src;
     dialog.showModal();
   });
 
@@ -48,7 +43,38 @@ if (document.getElementById("wechat-qr-dialog")) {
     const bounds = dialog.getBoundingClientRect();
     const clickedInside =
       event.clientX >= bounds.left && event.clientX <= bounds.right && event.clientY >= bounds.top && event.clientY <= bounds.bottom;
-
     if (!clickedInside) dialog.close();
   });
+}
+
+const giscusHost = document.getElementById("giscus_thread");
+const giscusStub = giscusHost?.querySelector("script[data-src]");
+if (giscusHost && giscusStub) {
+  let loaded = false;
+  const loadGiscus = () => {
+    if (loaded) return;
+    loaded = true;
+    const script = document.createElement("script");
+    script.src = giscusStub.dataset.src;
+    script.async = true;
+    script.crossOrigin = "anonymous";
+    for (const attr of giscusStub.attributes) {
+      if (attr.name.startsWith("data-") && attr.name !== "data-src") script.setAttribute(attr.name, attr.value);
+    }
+    giscusStub.replaceWith(script);
+  };
+  if (location.hash === "#giscus_thread" || !("IntersectionObserver" in window)) {
+    loadGiscus();
+  } else {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          observer.disconnect();
+          loadGiscus();
+        }
+      },
+      { rootMargin: "600px 0px" }
+    );
+    observer.observe(giscusHost);
+  }
 }

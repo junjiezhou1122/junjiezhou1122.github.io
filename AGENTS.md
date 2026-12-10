@@ -8,8 +8,8 @@ This repository owns Junjie Zhou's bilingual personal website. It uses Jekyll 4.
 - `site/_layouts` owns documents and articles. `site/_includes` owns shared contacts, writing rows, and the WeChat dialog.
 - `site/_data/locales.yml` owns interface translations. `site/_data/socials.yml` owns contact destinations.
 - `site/_posts` owns authored Markdown and metadata. Keep presentation scripts and styles out of post bodies.
-- `site/_plugins/archives.rb` validates source metadata, resolves explicit translation pairs, and generates year, tag, and category archives from posts. It fails on duplicate routes or invalid metadata.
-- `site/assets/css/site.css` owns styling. `site/assets/js/site.js` owns the mobile menu and native QR dialog. There is no asset build pipeline.
+- `site/_plugins/archives.rb` validates source metadata, resolves explicit translation pairs, generates year, tag, and category archives from posts, computes deterministic asset hashes, and annotates local post images for lazy loading and intrinsic dimensions. It fails on duplicate routes or invalid metadata.
+- `site/assets/css/site.css` owns styling. `site/assets/js/site.js` owns the mobile menu, native QR dialog, and lazy Giscus mounting. There is no asset build pipeline.
 
 ## Product contracts
 

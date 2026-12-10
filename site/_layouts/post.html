@@ -23,7 +23,8 @@ layout: default
   {% if page.giscus_comments %}
     <div id="giscus_thread">
       <script
-        src="https://giscus.app/client.js"
+        type="text/plain"
+        data-src="https://giscus.app/client.js"
         data-repo="{{ site.giscus.repo }}"
         data-repo-id="{{ site.giscus.repo_id }}"
         data-category="{{ site.giscus.category }}"
@@ -35,8 +36,7 @@ layout: default
         data-input-position="bottom"
         data-theme="light"
         data-lang="{{ page.lang }}"
-        crossorigin="anonymous"
-        async
+        data-loading="lazy"
       ></script>
     </div>
   {% endif %}
